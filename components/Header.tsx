@@ -10,7 +10,7 @@ const CATS: { key: string; label: string; links: [string, string][] }[] = [
   { key: "travel", label: "Travel insurance", links: [["International travel", "/travel-insurance"], ["Student travel", "/travel-insurance"], ["Schengen visa", "/travel-insurance"]] },
 ];
 
-export default function Header({ logo }: { logo?: string | null }) {
+export default function Header({ logo, phone }: { logo?: string | null; phone?: string }) {
   const [activeCat, setActiveCat] = useState("car");
   const [mobOpen, setMobOpen] = useState(false);
 
@@ -56,13 +56,13 @@ export default function Header({ logo }: { logo?: string | null }) {
               </div></div>
             </div>
             <Link href="/#cities">Cities</Link>
-            <Link href="/#blogs">Blogs</Link>
-            <Link href="#">Claim help</Link>
-            <Link href="#">Support</Link>
+            <Link href="/blog">Blogs</Link>
+            <Link href="/p/claim-help">Claim help</Link>
+            <Link href="/p/contact">Support</Link>
           </nav>
 
           <div className="hdr-cta">
-            <span className="phone">1800-XXX-XXXX</span>
+            {phone ? <a className="phone" href={`tel:${phone.replace(/[^\d+]/g, "")}`}>{phone}</a> : null}
             <Link href="#callback" className="btn btn-gold">Get Quote</Link>
             <button className="ham" type="button" aria-label="Menu" onClick={() => setMobOpen(!mobOpen)}>
               <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
@@ -76,6 +76,7 @@ export default function Header({ logo }: { logo?: string | null }) {
           <Link href="/life-insurance">Life insurance</Link>
           <Link href="/travel-insurance">Travel insurance</Link>
           <Link href="/#cities">Cities</Link>
+          <Link href="/blog">Blogs</Link>
           <Link href="#callback">Get Quote</Link>
         </div>
       </header>

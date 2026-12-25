@@ -1,5 +1,6 @@
 "use server";
 import { cookies } from "next/headers";
+import { revalidatePath } from "next/cache";
 import { getSiteContent, saveSiteContent, insertLead, listLeads, Lead } from "@/lib/db";
 import { isAdmin, adminToken, ADMIN_COOKIE } from "@/lib/auth";
 import { SiteContent } from "@/lib/content";
@@ -39,6 +40,7 @@ export async function saveContent(content: SiteContent) {
   if (!isAdmin()) return { ok: false, error: "Not authorized" };
   try {
     await saveSiteContent(content);
+    revalidatePath("/", "layout"); // changes go live immediately
     return { ok: true };
   } catch (e) {
     return { ok: false, error: (e as Error).message };

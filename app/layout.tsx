@@ -4,8 +4,10 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Floaters from "@/components/Floaters";
 import { getSiteContent } from "@/lib/db";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: "SarkariBima — Trusted Insurance in Uttar Pradesh",
   description: "SarkariBima is a private IRDAI-registered insurance broker in Uttar Pradesh. Compare health, car, bike, life and travel insurance from 50+ insurers with local claim support.",
 };
@@ -20,7 +22,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
       </head>
       <body>
-        <Header logo={content.logo} />
+        <Header logo={content.logo} phone={content.settings?.phone} />
         <main>{children}</main>
         <Footer />
         <Floaters />

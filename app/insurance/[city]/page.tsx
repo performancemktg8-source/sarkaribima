@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import StatBand from "@/components/StatBand";
 import CallbackForm from "@/components/CallbackForm";
+import Tile from "@/components/Tile";
+import { getSiteContent } from "@/lib/db";
 import { CITIES, slugify, cityFromSlug } from "@/lib/cities";
 
 const Arrow = () => (<div className="arr"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg></div>);
@@ -39,9 +41,11 @@ export function generateMetadata({ params }: { params: { city: string } }): Meta
   };
 }
 
-export default function CityPage({ params }: { params: { city: string } }) {
+export default async function CityPage({ params }: { params: { city: string } }) {
   const city = cityFromSlug(params.city);
   if (!city) notFound();
+  const m = (await getSiteContent()).media || {};
+  const tileKeys = ["health", "car", "bike", "life", "travel", "home"];
   const others = CITIES.slice(0, 15);
   return (
     <>
@@ -72,7 +76,7 @@ export default function CityPage({ params }: { params: { city: string } }) {
         <div className="wrap">
           <div className="sec-head"><span className="eyebrow">Products</span><h2>Insurance products in {city}</h2><p>Pick what you need — we handle the comparison</p></div>
           <div className="tm-grid">
-            {PRODUCTS.map((p, i) => (<Link className="tmcard" href={p.href} key={i}><div className="tile" /><h3>{p.title}</h3><p>{p.text}</p><Arrow /></Link>))}
+            {PRODUCTS.map((p, i) => (<Link className="tmcard" href={p.href} key={i}><Tile src={m[`home.tile.${tileKeys[i]}`]} /><h3>{p.title}</h3><p>{p.text}</p><Arrow /></Link>))}
           </div>
         </div>
       </section>

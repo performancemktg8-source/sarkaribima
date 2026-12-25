@@ -7,16 +7,19 @@ import CallbackForm from "@/components/CallbackForm";
 import BlogSection from "@/components/BlogSection";
 import { CITIES, slugify } from "@/lib/cities";
 import { getSiteContent } from "@/lib/db";
+import Tile from "@/components/Tile";
+import VideoEmbed from "@/components/VideoEmbed";
+import { youtubeId } from "@/lib/content";
 
 const Arrow = () => (<div className="arr"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg></div>);
 
 const PRODUCTS = [
-  { title: "Health insurance", text: "Cashless hospital cover for you and your family.", href: "/health-insurance" },
-  { title: "Car insurance", text: "Third-party, comprehensive and zero-dep plans.", href: "/car-insurance" },
-  { title: "Bike insurance", text: "Two-wheeler cover and quick renewals.", href: "/bike-insurance" },
-  { title: "Term / Life insurance", text: "Protect your family's future at a low premium.", href: "/life-insurance" },
-  { title: "Travel insurance", text: "Medical & baggage cover for 150+ countries.", href: "/travel-insurance" },
-  { title: "Home insurance", text: "Protect your home and belongings.", href: "#callback" },
+  { k: "health", title: "Health insurance", text: "Cashless hospital cover for you and your family.", href: "/health-insurance" },
+  { k: "car", title: "Car insurance", text: "Third-party, comprehensive and zero-dep plans.", href: "/car-insurance" },
+  { k: "bike", title: "Bike insurance", text: "Two-wheeler cover and quick renewals.", href: "/bike-insurance" },
+  { k: "life", title: "Term / Life insurance", text: "Protect your family's future at a low premium.", href: "/life-insurance" },
+  { k: "travel", title: "Travel insurance", text: "Medical & baggage cover for 150+ countries.", href: "/travel-insurance" },
+  { k: "home", title: "Home insurance", text: "Protect your home and belongings.", href: "#callback" },
 ];
 const WHY = [
   ["Unbiased advice", "We compare many insurers and recommend what's right for you."],
@@ -45,6 +48,10 @@ export const revalidate = 60;
 export default async function Home() {
   const cities = CITIES.slice(0, 15);
   const content = await getSiteContent();
+  const m = content.media || {};
+  const insurers = [0, 1, 2, 3, 4, 5].map((i) => m[`insurer.${i}`]).filter(Boolean);
+  const yt = youtubeId(content.video || "");
+  const mp4 = /\.(mp4|webm)(\?.*)?$/i.test(content.video || "") ? content.video : undefined;
   return (
     <>
       <Hero eyebrow="Uttar Pradesh • IRDAI registered broker"
@@ -55,20 +62,22 @@ export default async function Home() {
         svcLinks={[{ label: "Health", href: "/health-insurance" }, { label: "Car", href: "/car-insurance" }, { label: "Bike", href: "/bike-insurance" }, { label: "Term / Life", href: "/life-insurance" }, { label: "Travel", href: "/travel-insurance" }]}
         imgLabel="Add hero image / banner" override={content.heroes?.index} />
 
-      <section className="sec logos" style={{ padding: "36px 0" }}>
-        <div className="wrap">
-          <div className="t">INSURERS WE WORK WITH</div>
-          <div className="logo-row">
-            {[0, 1, 2, 3, 4, 5].map((i) => (<div className="imgslot logo-slot" key={i}><b>Logo</b></div>))}
+      {insurers.length > 0 && (
+        <section className="sec logos" style={{ padding: "36px 0" }}>
+          <div className="wrap">
+            <div className="t">INSURERS WE WORK WITH</div>
+            <div className="logo-row">
+              {insurers.map((src, i) => (<div className="logo-slot has" key={i}><img src={src} alt="Insurer logo" loading="lazy" /></div>))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       <section className="sec sec-white" id="products">
         <div className="wrap">
           <div className="sec-head"><span className="eyebrow">Our products</span><h2>Insurance for every need</h2><p>Pick what you need — we&apos;ll handle the comparison and paperwork</p></div>
           <div className="tm-grid">
-            {PRODUCTS.map((p, i) => (<Link className="tmcard" href={p.href} key={i}><div className="tile" /><h3>{p.title}</h3><p>{p.text}</p><Arrow /></Link>))}
+            {PRODUCTS.map((p, i) => (<Link className="tmcard" href={p.href} key={i}><Tile src={m[`home.tile.${p.k}`]} /><h3>{p.title}</h3><p>{p.text}</p><Arrow /></Link>))}
           </div>
         </div>
       </section>
@@ -83,10 +92,7 @@ export default async function Home() {
             <p>Watch a short walkthrough of how SarkariBima helps you compare 50+ insurers, choose the right cover, and get real support at claim time — without the jargon.</p>
             <div className="acts"><Link href="#callback" className="btn btn-gold">Talk to an expert</Link></div>
           </div>
-          <div className="vthumb imgslot">
-            <b>Add your video / thumbnail</b><span>Upload a cover image later</span>
-            <div className="vplay"><span className="pbtn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" /></svg></span></div>
-          </div>
+          <VideoEmbed ytId={yt} mp4={mp4} thumb={m["home.video"]} />
         </div>
       </section>
 
@@ -94,12 +100,12 @@ export default async function Home() {
         <div className="wrap">
           <div className="sec-head"><span className="eyebrow">Why SarkariBima</span><h2>Why families in UP choose us</h2></div>
           <div className="why-grid">
-            {WHY.map((w, i) => (<div className="whyc" key={i}><div className="tile" /><h3>{w[0]}</h3><p>{w[1]}</p></div>))}
+            {WHY.map((w, i) => (<div className="whyc" key={i}><Tile src={m[`home.why.${i}`]} /><h3>{w[0]}</h3><p>{w[1]}</p></div>))}
           </div>
         </div>
       </section>
 
-      <ProcessBand title="Get covered in 4 simple steps" steps={[
+      <ProcessBand title="Get covered in 4 simple steps" media={m} prefix="home.step" steps={[
         { title: "Tell us your need", text: "Share who or what you want to insure." },
         { title: "Compare plans", text: "We line up quotes from 50+ insurers." },
         { title: "Choose with advice", text: "Our expert explains the best fit for you." },

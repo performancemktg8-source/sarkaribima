@@ -7,6 +7,7 @@ import CallbackForm from "./CallbackForm";
 import { ProductConfig } from "@/lib/products";
 import { CITIES, slugify } from "@/lib/cities";
 import { getSiteContent } from "@/lib/db";
+import Tile from "./Tile";
 
 const Arrow = () => (<div className="arr"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg></div>);
 
@@ -14,6 +15,7 @@ export default async function ProductPage({ p }: { p: ProductConfig }) {
   const cities = CITIES.slice(0, 15);
   const content = await getSiteContent();
   const override = content.heroes?.[p.page];
+  const m = content.media || {};
   return (
     <>
       <div className="crumb"><div className="wrap">
@@ -46,7 +48,7 @@ export default async function ProductPage({ p }: { p: ProductConfig }) {
           <div className="sec-head"><span className="eyebrow">Coverage &amp; add-ons</span><h2>What your policy can cover</h2><p>Pick a base cover, then add protection where you need it</p></div>
           <div className="tm-grid">
             {p.coverage.map((c, i) => (
-              <Link className="tmcard" href="#callback" key={i}><div className="tile" /><h3>{c.title}</h3><p>{c.text}</p><Arrow /></Link>
+              <Link className="tmcard" href="#callback" key={i}><Tile src={m[`${p.page}.cov.${i}`]} /><h3>{c.title}</h3><p>{c.text}</p><Arrow /></Link>
             ))}
           </div>
         </div>
@@ -60,18 +62,18 @@ export default async function ProductPage({ p }: { p: ProductConfig }) {
             <Link href="#callback" className="btn btn-gold" style={{ marginTop: 16 }}>Check price now</Link>
             <p style={{ fontSize: 11.5, marginTop: 10, color: "#cfe3dd" }}>*Demo offer — actual figures vary.</p>
           </div>
-          <div className="imgslot"><b>Banner image</b><span>Add from admin</span></div>
+          {m[`${p.page}.promo`] ? <div className="promo-img"><img src={m[`${p.page}.promo`]} alt="" /></div> : <div className="imgslot"><b>Banner image</b><span>Add from admin</span></div>}
         </div></div>
       </section>
 
-      <ProcessBand title={p.processTitle} steps={p.steps} />
+      <ProcessBand title={p.processTitle} steps={p.steps} media={m} prefix={`${p.page}.step`} />
 
       <section className="sec sec-white">
         <div className="wrap">
           <div className="sec-head"><span className="eyebrow">Who it&apos;s for</span><h2>The right cover for everyone</h2></div>
           <div className="tm-grid">
             {p.useCases.map((c, i) => (
-              <Link className="tmcard" href="#callback" key={i}><div className="tile" /><h3>{c.title}</h3><p>{c.text}</p><Arrow /></Link>
+              <Link className="tmcard" href="#callback" key={i}><Tile src={m[`${p.page}.use.${i}`]} /><h3>{c.title}</h3><p>{c.text}</p><Arrow /></Link>
             ))}
           </div>
         </div>
@@ -83,7 +85,7 @@ export default async function ProductPage({ p }: { p: ProductConfig }) {
         <div className="wrap">
           <div className="sec-head"><span className="eyebrow">Why SarkariBima</span><h2>Why people in UP choose us</h2></div>
           <div className="why-grid">
-            {p.why.map((c, i) => (<div className="whyc" key={i}><div className="tile" /><h3>{c.title}</h3><p>{c.text}</p></div>))}
+            {p.why.map((c, i) => (<div className="whyc" key={i}><Tile src={m[`${p.page}.why.${i}`]} /><h3>{c.title}</h3><p>{c.text}</p></div>))}
           </div>
           <div style={{ textAlign: "center", marginTop: 28 }}><Link href="#callback" className="btn btn-navy">Talk to an expert</Link></div>
         </div>
@@ -94,7 +96,7 @@ export default async function ProductPage({ p }: { p: ProductConfig }) {
           <div className="sec-head"><span className="eyebrow">Free guides</span><h2>Helpful guides</h2></div>
           <div className="row3">
             {p.guides.map((g, i) => (
-              <div className="cardlite" key={i}><div className="thumb imgslot"><b>Cover</b></div><span className="tag">{g.tag}</span><h3>{g.title}</h3><a className="lk" href="#">Download PDF <svg viewBox="0 0 24 24"><path d="M12 3v12M7 12l5 5 5-5M5 21h14" /></svg></a></div>
+              <div className="cardlite" key={i}>{m[`${p.page}.guide.${i}`] ? <div className="thumb has"><img src={m[`${p.page}.guide.${i}`]} alt="" /></div> : <div className="thumb imgslot"><b>Cover</b></div>}<span className="tag">{g.tag}</span><h3>{g.title}</h3><a className="lk" href="#">Download PDF <svg viewBox="0 0 24 24"><path d="M12 3v12M7 12l5 5 5-5M5 21h14" /></svg></a></div>
             ))}
           </div>
         </div>

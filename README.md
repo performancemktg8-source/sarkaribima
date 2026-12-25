@@ -72,3 +72,27 @@ Vercel → Project → **Settings → Domains** → add your domain and follow t
 
 ## Important
 SarkariBima is a **private insurance broker** — not a government body. Keep the footer disclaimer and add your **IRDAI registration number and office address** (`components/Footer.tsx`).
+
+---
+
+## Admin panel guide (`/admin`)
+
+Sign in with `ADMIN_PASSWORD`. Everything below goes live as soon as you press **Save changes**.
+
+| Tab | What you can do |
+|---|---|
+| **Logo & banners** | Logo, plus headline / subtext / image for the Home, Car, Bike, Health, Life and Travel banners |
+| **Images & video** | Homepage video (YouTube link), video cover, insurer logos, every small tile image (products, Why-us, How-it-works) and every product page's tiles, offer banner and guide covers |
+| **Blog** | Write posts (title, address, category, summary, cover image, full article, Google description, draft/published). Each post gets its own page `/blog/post-name`; `/blog` lists all |
+| **Pages** | Create any page (`/p/page-name`). “Add starter pages” drafts About, Contact, Claim Help, Privacy Policy, Terms and Disclaimer (have legal pages reviewed by a professional) |
+| **Settings** | IRDAI number, phone, WhatsApp, email, address — used in header, footer, call/WhatsApp buttons and `{{phone}} {{email}} {{address}} {{irdai}}` placeholders in pages |
+| **Leads** | Form submissions, click-to-call, CSV export |
+
+Image uploads need `BLOB_READ_WRITE_TOKEN` (Vercel Blob). Big photos are resized in the browser automatically (server limit is 4.5 MB). Without Blob you can still paste image links.
+
+SEO: `/sitemap.xml` and `/robots.txt` are generated automatically (blog posts and pages are included). Optionally set `NEXT_PUBLIC_SITE_URL` (e.g. `https://www.yourdomain.com`) once you add a custom domain.
+
+Formatting inside blog/page text: `## Heading`, `### Sub-heading`, `- bullet`, `1. numbered`, `**bold**`, `[text](link)`, `![alt](image-link)`, blank line between paragraphs.
+
+## Updating an existing GitHub repo
+Upload the new files over the old ones (GitHub → Add file → Upload files). New files in this version: `app/blog/`, `app/p/`, `app/sitemap.ts`, `app/robots.ts`, `components/Tile.tsx`, `components/Rich.tsx`, `components/VideoEmbed.tsx`, `lib/slots.ts`, `lib/starter.ts`, `lib/site.ts`. Nothing needs deleting. Vercel redeploys automatically. No database change is needed.
