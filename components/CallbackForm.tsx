@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { supabase } from "@/lib/supabaseClient";
+import { submitLead } from "@/app/actions";
 
 const PRODUCTS = ["Health", "Car", "Bike", "Term / Life", "Travel", "Home"];
 
@@ -13,29 +13,18 @@ export default function CallbackForm({ defaultProduct = "Health", defaultCity = 
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);
 
-  async function submit(e: React.FormEvent) {
+  async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     const p = phone.replace(/\D/g, "");
     if (name.trim() === "" || p.length !== 10) {
       setErr("Please enter your name and a valid 10-digit mobile number.");
       return;
     }
-    setErr("");
-    setBusy(true);
-    try {
-      if (supabase) {
-        const { error } = await supabase.from("leads").insert({
-          name: name.trim(), phone: p, city: city.trim(), product
-        });
-        if (error) throw error;
-      }
-      setDone(true);
-    } catch {
-      // Still thank the user; the lead just wasn't stored (e.g. Supabase not configured yet)
-      setDone(true);
-    } finally {
-      setBusy(false);
-    }
+    setErr(""); setBusy(true);
+    const res = await submitLead({ name, phone: p, city, product });
+    setBusy(false);
+    if (res.ok) setDone(true);
+    else setErr(res.error || "Something went wrong.");
   }
 
   return (
@@ -58,7 +47,7 @@ export default function CallbackForm({ defaultProduct = "Health", defaultCity = 
             <>
               <h3>Get your free quote</h3>
               <div className="q">We&apos;ll call you within minutes</div>
-              <form onSubmit={submit}>
+              <form onSubmit={onSubmit}>
                 <div className="fld"><label>Your name</label><input value={name} onChange={(e) => setName(e.target.value)} placeholder="Full name" /></div>
                 <div className="fld"><label>Mobile number</label><input value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="numeric" maxLength={10} placeholder="10-digit mobile" /></div>
                 <div className="fld"><div className="two">

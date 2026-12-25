@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useState } from "react";
-import { fetchSiteContent } from "@/lib/content";
+import { useState } from "react";
 
 const CATS: { key: string; label: string; links: [string, string][] }[] = [
   { key: "car", label: "Car insurance", links: [["Car insurance", "/car-insurance"], ["Comprehensive", "/car-insurance"], ["Third-party", "/car-insurance"], ["Zero depreciation", "/car-insurance"]] },
@@ -11,14 +10,9 @@ const CATS: { key: string; label: string; links: [string, string][] }[] = [
   { key: "travel", label: "Travel insurance", links: [["International travel", "/travel-insurance"], ["Student travel", "/travel-insurance"], ["Schengen visa", "/travel-insurance"]] },
 ];
 
-export default function Header() {
+export default function Header({ logo }: { logo?: string | null }) {
   const [activeCat, setActiveCat] = useState("car");
   const [mobOpen, setMobOpen] = useState(false);
-  const [logo, setLogo] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetchSiteContent().then((c) => { if (c.logo) setLogo(c.logo); });
-  }, []);
 
   return (
     <>

@@ -1,10 +1,8 @@
-"use client";
 import Link from "next/link";
-import { ReactNode, useEffect, useState } from "react";
-import { fetchSiteContent } from "@/lib/content";
+import { ReactNode } from "react";
+import { HeroOverride } from "@/lib/content";
 
 type Props = {
-  page: string;
   eyebrow: string;
   title: ReactNode;
   sub: string;
@@ -14,29 +12,18 @@ type Props = {
   secondaryHref?: string;
   svcLinks?: { label: string; href: string }[];
   imgLabel?: string;
+  override?: HeroOverride; // from admin/db
 };
 
 export default function Hero(p: Props) {
-  const [titleOv, setTitleOv] = useState<string | null>(null);
-  const [subOv, setSubOv] = useState<string | null>(null);
-  const [imgOv, setImgOv] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetchSiteContent().then((c) => {
-      const h = c.heroes?.[p.page];
-      if (h?.title) setTitleOv(h.title);
-      if (h?.sub) setSubOv(h.sub);
-      if (h?.img) setImgOv(h.img);
-    });
-  }, [p.page]);
-
+  const o = p.override || {};
   return (
     <section className="hero">
       <div className="wrap hero-grid">
         <div>
           <div className="eyebrow">{p.eyebrow}</div>
-          <h1 id="heroTitle" style={{ marginTop: 12 }}>{titleOv ? titleOv : p.title}</h1>
-          <p id="heroSub">{subOv ? subOv : p.sub}</p>
+          <h1 id="heroTitle" style={{ marginTop: 12 }}>{o.title ? o.title : p.title}</h1>
+          <p id="heroSub">{o.sub ? o.sub : p.sub}</p>
           <div className="acts">
             <Link href={p.primaryHref || "#callback"} className="btn btn-gold">{p.primaryLabel || "Get a free quote"}</Link>
             {p.secondaryLabel && <Link href={p.secondaryHref || "#"} className="btn btn-ghost">{p.secondaryLabel}</Link>}
@@ -47,9 +34,9 @@ export default function Hero(p: Props) {
             </div>
           )}
         </div>
-        <div className="hero-img imgslot" id="heroImg" style={imgOv ? { padding: 0, border: "none", minHeight: 320, borderRadius: 16, overflow: "hidden" } : undefined}>
-          {imgOv ? (
-            <img src={imgOv} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+        <div className="hero-img imgslot" id="heroImg" style={o.img ? { padding: 0, border: "none", minHeight: 320, borderRadius: 16, overflow: "hidden" } : undefined}>
+          {o.img ? (
+            <img src={o.img} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           ) : (
             <><b>{p.imgLabel || "Add hero image / banner"}</b><span>Upload a photo from the admin panel</span></>
           )}

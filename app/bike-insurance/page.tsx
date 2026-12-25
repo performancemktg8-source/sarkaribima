@@ -7,6 +7,8 @@ export const metadata: Metadata = {
   description: "Compare two-wheeler insurance in Uttar Pradesh — third-party, comprehensive and long-term plans from 50+ insurers, with quick renewals and cashless garages.",
 };
 
+export const revalidate = 60;
+
 export default function Page() {
   return <ProductPage p={PRODUCTS["bike-insurance"]} />;
 }

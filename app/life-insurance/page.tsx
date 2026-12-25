@@ -7,6 +7,8 @@ export const metadata: Metadata = {
   description: "Compare term and life insurance in Uttar Pradesh — high cover at a low premium from 50+ insurers, with honest advice on how much cover you need.",
 };
 
+export const revalidate = 60;
+
 export default function Page() {
   return <ProductPage p={PRODUCTS["life-insurance"]} />;
 }

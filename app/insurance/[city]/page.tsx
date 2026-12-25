@@ -24,6 +24,8 @@ const WHY = [
   ["Simple & transparent", "Plain-language guidance, no hidden charges."],
 ];
 
+export const revalidate = 60;
+
 export function generateStaticParams() {
   return CITIES.map((c) => ({ city: slugify(c) }));
 }

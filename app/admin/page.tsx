@@ -1,109 +1,100 @@
 "use client";
 import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabaseClient";
-import { fetchSiteContent, saveSiteContent, SiteContent, BlogPost } from "@/lib/content";
+import { login, logout, loadAdminData, saveContent } from "@/app/actions";
+import { SiteContent, BlogPost } from "@/lib/content";
+import type { Lead } from "@/lib/db";
 
 const HERO_PAGES: [string, string][] = [
   ["index", "Homepage"], ["car", "Car insurance"], ["bike", "Bike insurance"],
   ["health", "Health insurance"], ["life", "Life insurance"], ["travel", "Travel insurance"],
 ];
 
-type Lead = { id: number; name: string; phone: string; city: string; product: string; created_at: string };
-
 async function uploadImage(file: File): Promise<string> {
-  if (!supabase) throw new Error("Supabase not configured");
-  const ext = file.name.split(".").pop() || "jpg";
-  const path = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-  const { error } = await supabase.storage.from("media").upload(path, file);
-  if (error) throw error;
-  return supabase.storage.from("media").getPublicUrl(path).data.publicUrl;
+  const fd = new FormData();
+  fd.append("file", file);
+  const res = await fetch("/api/upload", { method: "POST", body: fd });
+  const json = await res.json();
+  if (!res.ok) throw new Error(json.error || "Upload failed");
+  return json.url as string;
+}
+
+function ImageField({ value, onChange }: { value?: string; onChange: (url: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  return (
+    <div>
+      {value && <img src={value} alt="" style={{ height: 60, borderRadius: 8, marginBottom: 8 }} />}
+      <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+        <input type="file" accept="image/*" onChange={async (e) => {
+          const f = e.target.files?.[0]; if (!f) return;
+          setBusy(true); setErr("");
+          try { onChange(await uploadImage(f)); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+        }} />
+        {busy && <span style={{ fontSize: 12, color: "var(--muted)" }}>Uploading…</span>}
+      </div>
+      <input style={{ marginTop: 8 }} placeholder="…or paste an image URL" value={value || ""} onChange={(e) => onChange(e.target.value)} />
+      {err && <div style={{ color: "var(--red)", fontSize: 12, marginTop: 6 }}>{err} — you can paste an image URL instead.</div>}
+    </div>
+  );
 }
 
 export default function Admin() {
-  const [session, setSession] = useState<boolean | null>(null);
-  const [email, setEmail] = useState(""); const [pw, setPw] = useState(""); const [authErr, setAuthErr] = useState("");
+  const [authed, setAuthed] = useState<boolean | null>(null);
+  const [email] = useState(""); const [pw, setPw] = useState(""); const [authErr, setAuthErr] = useState("");
   const [tab, setTab] = useState<"content" | "leads">("content");
   const [data, setData] = useState<SiteContent>({ logo: null, heroes: {}, blogs: [] });
   const [leads, setLeads] = useState<Lead[]>([]);
   const [msg, setMsg] = useState("");
 
-  useEffect(() => {
-    if (!supabase) { setSession(false); return; }
-    supabase.auth.getSession().then(({ data }) => setSession(!!data.session));
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(!!s));
-    return () => sub.subscription.unsubscribe();
-  }, []);
+  async function refresh() {
+    const r = await loadAdminData();
+    if (r.ok) { setAuthed(true); setData(r.content || { logo: null, heroes: {}, blogs: [] }); setLeads(r.leads || []); }
+    else setAuthed(false);
+  }
+  useEffect(() => { refresh(); }, []);
 
-  useEffect(() => {
-    if (session) {
-      fetchSiteContent().then((c) => setData({ logo: c.logo || null, heroes: c.heroes || {}, blogs: c.blogs || [] }));
-      loadLeads();
-    }
-  }, [session]);
-
-  async function login(e: React.FormEvent) {
+  async function doLogin(e: React.FormEvent) {
     e.preventDefault(); setAuthErr("");
-    if (!supabase) { setAuthErr("Supabase is not configured yet. Add your .env.local keys."); return; }
-    const { error } = await supabase.auth.signInWithPassword({ email, password: pw });
-    if (error) setAuthErr(error.message);
+    const r = await login(pw);
+    if (r.ok) refresh(); else setAuthErr(r.error || "Login failed");
   }
-  async function logout() { if (supabase) await supabase.auth.signOut(); }
-
-  async function loadLeads() {
-    if (!supabase) return;
-    const { data } = await supabase.from("leads").select("*").order("created_at", { ascending: false });
-    if (data) setLeads(data as Lead[]);
-  }
+  async function doLogout() { await logout(); setAuthed(false); }
 
   function ensureHero(k: string) { const h = { ...(data.heroes || {}) }; if (!h[k]) h[k] = {}; return h; }
-
-  async function onHeroImg(k: string, file?: File) {
-    if (!file) return; setMsg("Uploading…");
-    try { const url = await uploadImage(file); const h = ensureHero(k); h[k] = { ...h[k], img: url }; setData({ ...data, heroes: h }); setMsg("Uploaded (remember to Save)."); }
-    catch (err: unknown) { setMsg("Upload failed: " + (err instanceof Error ? err.message : "error")); }
+  function setHero(k: string, patch: Partial<{ title: string; sub: string; img: string }>) {
+    const h = ensureHero(k); h[k] = { ...h[k], ...patch }; setData({ ...data, heroes: h });
   }
-  async function onLogo(file?: File) {
-    if (!file) return; setMsg("Uploading…");
-    try { const url = await uploadImage(file); setData({ ...data, logo: url }); setMsg("Uploaded (remember to Save)."); }
-    catch (err: unknown) { setMsg("Upload failed: " + (err instanceof Error ? err.message : "error")); }
-  }
-  async function onBlogImg(i: number, file?: File) {
-    if (!file) return; setMsg("Uploading…");
-    try { const url = await uploadImage(file); const blogs = [...(data.blogs || [])]; blogs[i] = { ...blogs[i], img: url }; setData({ ...data, blogs }); setMsg("Uploaded (remember to Save)."); }
-    catch (err: unknown) { setMsg("Upload failed: " + (err instanceof Error ? err.message : "error")); }
-  }
-  function setBlog(i: number, patch: Partial<BlogPost>) { const blogs = [...(data.blogs || [])]; blogs[i] = { ...blogs[i], ...patch }; setData({ ...data, blogs }); }
+  function setBlog(i: number, patch: Partial<BlogPost>) { const b = [...(data.blogs || [])]; b[i] = { ...b[i], ...patch }; setData({ ...data, blogs: b }); }
   function addBlog() { setData({ ...data, blogs: [...(data.blogs || []), { title: "", category: "", date: "", excerpt: "" }] }); }
-  function delBlog(i: number) { const blogs = [...(data.blogs || [])]; blogs.splice(i, 1); setData({ ...data, blogs }); }
+  function delBlog(i: number) { const b = [...(data.blogs || [])]; b.splice(i, 1); setData({ ...data, blogs: b }); }
 
   async function save() {
     setMsg("Saving…");
-    try { await saveSiteContent(data); setMsg("Saved! Refresh the site to see changes."); }
-    catch (err: unknown) { setMsg("Save failed: " + (err instanceof Error ? err.message : "error")); }
+    const r = await saveContent(data);
+    setMsg(r.ok ? "Saved! Refresh the site to see changes." : "Save failed: " + (r.error || ""));
   }
 
   function exportCsv() {
-    const rows = [["Name", "Phone", "City", "Product", "Date"], ...leads.map((l) => [l.name, l.phone, l.city, l.product, new Date(l.created_at).toLocaleString()])];
-    const csv = rows.map((r) => r.map((c) => `"${String(c || "").replace(/"/g, '""')}"`).join(",")).join("\n");
+    const rows = [["Name", "Phone", "City", "Product", "Date"], ...leads.map((l) => [l.name, l.phone, l.city || "", l.product || "", new Date(l.created_at).toLocaleString()])];
+    const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(",")).join("\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     const a = document.createElement("a"); a.href = url; a.download = "sarkaribima-leads.csv"; a.click(); URL.revokeObjectURL(url);
   }
 
-  if (session === null) return <div className="admin-wrap"><p>Loading…</p></div>;
+  if (authed === null) return <div className="admin-wrap"><p>Loading…</p></div>;
 
-  if (!session) {
+  if (!authed) {
     return (
       <div className="admin-wrap" style={{ maxWidth: 400, marginTop: "10vh" }}>
         <div className="acard">
           <h2>SarkariBima Admin</h2>
-          <div className="sub">Sign in with your admin email and password.</div>
-          <form onSubmit={login}>
-            <div className="fld"><label>Email</label><input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" /></div>
+          <div className="sub">Enter your admin password.</div>
+          <form onSubmit={doLogin}>
             <div className="fld"><label>Password</label><input type="password" value={pw} onChange={(e) => setPw(e.target.value)} /></div>
             <button className="btn btn-navy" style={{ width: "100%" }}>Sign in</button>
-            {authErr && <div className="err" style={{ color: "var(--red)", marginTop: 10, fontSize: 13 }}>{authErr}</div>}
+            {authErr && <div style={{ color: "var(--red)", marginTop: 10, fontSize: 13 }}>{authErr}</div>}
           </form>
-          <p style={{ fontSize: 12, color: "var(--muted)", marginTop: 14 }}>Create this admin user in your Supabase dashboard → Authentication → Users.</p>
+          <p style={{ fontSize: 12, color: "var(--muted)", marginTop: 14 }}>Set this password in your environment variable <code>ADMIN_PASSWORD</code>.</p>
         </div>
       </div>
     );
@@ -113,21 +104,19 @@ export default function Admin() {
     <>
       <div className="admin-top">
         <div style={{ fontWeight: 800 }}>SarkariBima · Admin</div>
-        <button className="btn btn-gold" onClick={logout}>Sign out</button>
+        <button className="btn btn-gold" onClick={doLogout}>Sign out</button>
       </div>
       <div className="admin-wrap">
         <div className="atabs">
           <div className={"atab" + (tab === "content" ? " active" : "")} onClick={() => setTab("content")}>Content</div>
-          <div className={"atab" + (tab === "leads" ? " active" : "")} onClick={() => { setTab("leads"); loadLeads(); }}>Leads ({leads.length})</div>
+          <div className={"atab" + (tab === "leads" ? " active" : "")} onClick={() => setTab("leads")}>Leads ({leads.length})</div>
         </div>
 
         {tab === "content" && (
           <>
             <div className="acard">
               <h2>Logo</h2><div className="sub">Shown in the header of every page.</div>
-              {data.logo && <img src={data.logo} alt="" style={{ height: 50, marginBottom: 10 }} />}
-              <input type="file" accept="image/*" onChange={(e) => onLogo(e.target.files?.[0])} />
-              {data.logo && <button className="atab" style={{ marginLeft: 10 }} onClick={() => setData({ ...data, logo: null })}>Remove</button>}
+              <ImageField value={data.logo || undefined} onChange={(url) => setData({ ...data, logo: url })} />
             </div>
 
             {HERO_PAGES.map(([k, label]) => {
@@ -135,12 +124,9 @@ export default function Admin() {
               return (
                 <div className="acard" key={k}>
                   <h2>{label} — banner</h2>
-                  <div className="fld"><label>Headline</label><input value={h.title || ""} onChange={(e) => { const hs = ensureHero(k); hs[k] = { ...hs[k], title: e.target.value }; setData({ ...data, heroes: hs }); }} /></div>
-                  <div className="fld"><label>Subtext</label><input value={h.sub || ""} onChange={(e) => { const hs = ensureHero(k); hs[k] = { ...hs[k], sub: e.target.value }; setData({ ...data, heroes: hs }); }} /></div>
-                  <div className="fld"><label>Banner image</label>
-                    {h.img && <img src={h.img} alt="" style={{ height: 60, borderRadius: 8, marginBottom: 8 }} />}
-                    <input type="file" accept="image/*" onChange={(e) => onHeroImg(k, e.target.files?.[0])} />
-                  </div>
+                  <div className="fld"><label>Headline</label><input value={h.title || ""} onChange={(e) => setHero(k, { title: e.target.value })} /></div>
+                  <div className="fld"><label>Subtext</label><input value={h.sub || ""} onChange={(e) => setHero(k, { sub: e.target.value })} /></div>
+                  <div className="fld"><label>Banner image</label><ImageField value={h.img} onChange={(url) => setHero(k, { img: url })} /></div>
                 </div>
               );
             })}
@@ -150,15 +136,12 @@ export default function Admin() {
               {(data.blogs || []).map((b, i) => (
                 <div key={i} style={{ border: "1px solid var(--line)", borderRadius: 10, padding: 14, marginBottom: 12 }}>
                   <div className="fld"><label>Title</label><input value={b.title} onChange={(e) => setBlog(i, { title: e.target.value })} /></div>
-                  <div className="fld two" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                  <div className="fld"><div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                     <div><label>Category</label><input value={b.category || ""} onChange={(e) => setBlog(i, { category: e.target.value })} /></div>
                     <div><label>Date</label><input value={b.date || ""} onChange={(e) => setBlog(i, { date: e.target.value })} /></div>
-                  </div>
+                  </div></div>
                   <div className="fld"><label>Summary</label><input value={b.excerpt || ""} onChange={(e) => setBlog(i, { excerpt: e.target.value })} /></div>
-                  <div className="fld"><label>Cover image</label>
-                    {b.img && <img src={b.img} alt="" style={{ height: 60, borderRadius: 8, marginBottom: 8 }} />}
-                    <input type="file" accept="image/*" onChange={(e) => onBlogImg(i, e.target.files?.[0])} />
-                  </div>
+                  <div className="fld"><label>Cover image</label><ImageField value={b.img} onChange={(url) => setBlog(i, { img: url })} /></div>
                   <button className="atab" onClick={() => delBlog(i)}>Delete post</button>
                 </div>
               ))}
@@ -176,7 +159,7 @@ export default function Admin() {
           <div className="acard">
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
               <h2>Leads</h2>
-              <div><button className="atab" onClick={loadLeads}>Refresh</button> <button className="btn btn-gold" onClick={exportCsv}>Export CSV</button></div>
+              <div><button className="atab" onClick={refresh}>Refresh</button> <button className="btn btn-gold" onClick={exportCsv}>Export CSV</button></div>
             </div>
             {leads.length === 0 ? <p style={{ fontSize: 14, color: "var(--muted)" }}>No leads yet.</p> : (
               <div style={{ overflowX: "auto" }}>

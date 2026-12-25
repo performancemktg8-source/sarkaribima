@@ -6,6 +6,7 @@ import Testimonials from "@/components/Testimonials";
 import CallbackForm from "@/components/CallbackForm";
 import BlogSection from "@/components/BlogSection";
 import { CITIES, slugify } from "@/lib/cities";
+import { getSiteContent } from "@/lib/db";
 
 const Arrow = () => (<div className="arr"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg></div>);
 
@@ -39,17 +40,20 @@ const FAQ = [
   ["Which cities do you serve?", "Across Uttar Pradesh — Lucknow, Kanpur, Noida, Ghaziabad, Agra, Varanasi and many more."],
 ];
 
-export default function Home() {
+export const revalidate = 60;
+
+export default async function Home() {
   const cities = CITIES.slice(0, 15);
+  const content = await getSiteContent();
   return (
     <>
-      <Hero page="index" eyebrow="Uttar Pradesh • IRDAI registered broker"
+      <Hero eyebrow="Uttar Pradesh • IRDAI registered broker"
         title={<>The right insurance, <em>made simple</em></>}
         sub="Health, car, bike, life, travel or home — we compare 50+ insurers, explain everything in plain language, and stay with you through the claim."
         primaryLabel="Get a free quote" primaryHref="#callback"
         secondaryLabel="View products" secondaryHref="#products"
         svcLinks={[{ label: "Health", href: "/health-insurance" }, { label: "Car", href: "/car-insurance" }, { label: "Bike", href: "/bike-insurance" }, { label: "Term / Life", href: "/life-insurance" }, { label: "Travel", href: "/travel-insurance" }]}
-        imgLabel="Add hero image / banner" />
+        imgLabel="Add hero image / banner" override={content.heroes?.index} />
 
       <section className="sec logos" style={{ padding: "36px 0" }}>
         <div className="wrap">
@@ -124,7 +128,7 @@ export default function Home() {
         </div></div>
       </section>
 
-      <BlogSection />
+      <BlogSection posts={content.blogs} />
 
       <section className="sec faq sec-white">
         <div className="wrap">

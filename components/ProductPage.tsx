@@ -6,11 +6,14 @@ import Testimonials from "./Testimonials";
 import CallbackForm from "./CallbackForm";
 import { ProductConfig } from "@/lib/products";
 import { CITIES, slugify } from "@/lib/cities";
+import { getSiteContent } from "@/lib/db";
 
 const Arrow = () => (<div className="arr"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6" /></svg></div>);
 
-export default function ProductPage({ p }: { p: ProductConfig }) {
+export default async function ProductPage({ p }: { p: ProductConfig }) {
   const cities = CITIES.slice(0, 15);
+  const content = await getSiteContent();
+  const override = content.heroes?.[p.page];
   return (
     <>
       <div className="crumb"><div className="wrap">
@@ -19,11 +22,11 @@ export default function ProductPage({ p }: { p: ProductConfig }) {
         <span className="cur">{p.label}</span>
       </div></div>
 
-      <Hero page={p.page} eyebrow={p.heroEyebrow}
+      <Hero eyebrow={p.heroEyebrow}
         title={<>{p.heroTitle} <em>{p.heroEm}</em></>} sub={p.heroSub}
         primaryLabel="Speak to an expert" primaryHref="#callback"
         secondaryLabel="View coverage" secondaryHref="#coverage"
-        imgLabel="Add hero image / banner" />
+        imgLabel="Add hero image / banner" override={override} />
 
       <StatBand stats={p.stats} />
 

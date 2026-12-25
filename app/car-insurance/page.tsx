@@ -7,6 +7,8 @@ export const metadata: Metadata = {
   description: "Compare car insurance in Uttar Pradesh — third-party, comprehensive and zero-depreciation plans from 50+ insurers, with cashless garages and local claim support.",
 };
 
+export const revalidate = 60;
+
 export default function Page() {
   return <ProductPage p={PRODUCTS["car-insurance"]} />;
 }

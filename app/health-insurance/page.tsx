@@ -7,6 +7,8 @@ export const metadata: Metadata = {
   description: "Compare health insurance in Uttar Pradesh — individual, family-floater and senior-citizen plans from 50+ insurers, with cashless hospitals and claim support.",
 };
 
+export const revalidate = 60;
+
 export default function Page() {
   return <ProductPage p={PRODUCTS["health-insurance"]} />;
 }
