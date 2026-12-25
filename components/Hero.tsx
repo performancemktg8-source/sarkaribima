@@ -36,7 +36,7 @@ export default function Hero(p: Props) {
         </div>
         <div className="hero-img imgslot" id="heroImg" style={o.img ? { padding: 0, border: "none", minHeight: 320, borderRadius: 16, overflow: "hidden" } : undefined}>
           {o.img ? (
-            <img src={o.img} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            <img src={o.img} alt="" decoding="async" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
           ) : (
             <><b>{p.imgLabel || "Add hero image / banner"}</b><span>Upload a photo from the admin panel</span></>
           )}

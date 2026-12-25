@@ -64,12 +64,12 @@ export default function Header({ logo, phone }: { logo?: string | null; phone?: 
           <div className="hdr-cta">
             {phone ? <a className="phone" href={`tel:${phone.replace(/[^\d+]/g, "")}`}>{phone}</a> : null}
             <Link href="#callback" className="btn btn-gold">Get Quote</Link>
-            <button className="ham" type="button" aria-label="Menu" onClick={() => setMobOpen(!mobOpen)}>
+            <button className="ham" type="button" aria-label="Menu" aria-expanded={mobOpen} onClick={() => setMobOpen(!mobOpen)}>
               <svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
             </button>
           </div>
         </div>
-        <div className={"mobmenu" + (mobOpen ? " open" : "")}>
+        <div className={"mobmenu" + (mobOpen ? " open" : "")} onClick={() => setMobOpen(false)}>
           <Link href="/car-insurance">Car insurance</Link>
           <Link href="/bike-insurance">Bike insurance</Link>
           <Link href="/health-insurance">Health insurance</Link>

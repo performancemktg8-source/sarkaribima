@@ -1,10 +1,12 @@
 import "./globals.css";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Floaters from "@/components/Floaters";
 import { getSiteContent } from "@/lib/db";
 import { SITE_URL } from "@/lib/site";
+
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#0a3a5c" };
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

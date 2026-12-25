@@ -32,9 +32,13 @@ export default function StatBand({ stats }: { stats: Stat[] }) {
 }
 
 function Counter({ target, run }: { target: number; run: boolean }) {
-  const [v, setV] = useState(0);
+  // Start at the real number so server-rendered HTML / no-JS visitors / Google see correct figures;
+  // the count-up animation only runs once the band scrolls into view.
+  const [v, setV] = useState(target);
   useEffect(() => {
     if (!run) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    setV(0);
     const step = Math.max(1, Math.ceil(target / 60));
     let cur = 0;
     const id = setInterval(() => {
